@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创作者资助平台 - 真实智能合约交互</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.umd.min.js" type="application/javascript"></script>
+    <style>
+        /* 保持原有样式不变 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+        .testnet-tip {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .wallet-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wallet-info {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .wallet-address {
+            font-family: monospace;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-right: 15px;
+        }
+        .wallet-balance {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-right: 15px;
+        }
+        .network-info {
+            font-weight: bold;
+            color: #9b59b6;
+        }
+        #connectWallet {
+            background: #f6851b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+        #connectWallet:hover {
+            background: #e2761b;
+        }
+        #connectWallet.connected {
+            background: #2ecc71;
+        }
+        #connectWallet.connected:hover {
+            background: #27ae60;
+        }
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .creator-info, .donation-panel, .status-panel {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+        h2 {
+            color: #3498db;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .creator-details {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #3498db;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            margin-right: 15px;
+        }
+        .creator-name {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        .creator-desc {
+            color: #7f8c8d;
+            margin: 10px 0;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .status-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .status-label {
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+        .status-value {
+            font-size: 1.2em;
+            color: #2c3e50;
+        }
+        .progress-bar {
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            background: #2ecc71;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .gas-status {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+        }
+        .low-gas {
+            color: #2ecc71;
+        }
+        .high-gas {
+            color: #e74c3c;
+        }
+        .transaction-log {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px dotted #eee;
+        }
+        .success {
+            color: #2ecc71;
+        }
+        .info {
+            color: #3498db;
+        }
+        .error {
+            color: #e74c3c;
+        }
+        .tx-link {
+            color: #3498db;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .simulation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .simulation-controls button {
+            width: auto;
+            flex: 1;
+        }
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            .wallet-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .wallet-info {
+                margin-bottom: 10px;
+            }
+        }
+        .connection-help {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #7f8c8d;
+            display: none;
+        }
+        .connection-help.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>创作者资助平台</h1>
+            <p class="subtitle">真实智能合约交互 - Sepolia测试网</p>
+        </header>
+
+        <!-- 测试网提示 -->
+        <div class="testnet-tip">
+            ⚠️ 请切换到 Sepolia 测试网！测试ETH可从 <a href="https://sepoliafaucet.com/" target="_blank" style="color:#856404">Sepolia水龙头</a> 获取
+        </div>
+
+        <div class="wallet-section">
+            <div class="wallet-info">
+                <div class="wallet-address" id="walletAddress">未连接钱包</div>
+                <div class="wallet-balance" id="walletBalance">余额: 0 ETH</div>
+                <div class="network-info" id="networkInfo">网络: 未连接</div>
+            </div>
+            <button id="connectWallet">连接MetaMask钱包</button>
+        </div>
+        
+        <!-- 连接帮助提示 -->
+        <div class="connection-help" id="connectionHelp">
+            <strong>连接问题？请尝试：</strong>
+            1. 确保MetaMask已安装并更新到最新版本<br>
+            2. 检查网络连接是否正常<br>
+            3. 尝试关闭并重新打开MetaMask<br>
+            4. 清除浏览器缓存后重试
+        </div>
+
+        <div class="content">
+            <div class="creator-info">
+                <h2>创作者信息</h2>
+                <div class="creator-details">
+                    <div class="avatar">C</div>
+                    <div>
+                        <div class="creator-name">虚拟创作者</div>
+                        <div class="creator-desc">数字艺术家 · 3D模型设计师</div>
+                    </div>
+                </div>
+                <p>正在筹集资金购买新的图形工作站和绘画软件</p>
+                <div class="form-group">
+                    <label>创作者钱包地址</label>
+                    <div class="wallet-address">0x8ba1f109551bD432803012645Ac136ddd64DBA72</div>
+                </div>
+                <div class="form-group">
+                    <label>公共资金池合约地址（Sepolia）</label>
+                    <div class="wallet-address">
+                        <a href="https://sepolia.etherscan.io/address/0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0" target="_blank" style="color:#333">
+                            0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0
+                        </a>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>资金用途说明</label>
+                    <p>筹集到的资金将用于购买新的绘画设备与软件许可证，帮助我创作更高质量的数字艺术作品。</p>
+                </div>
+            </div>
+
+            <div class="donation-panel">
+                <h2>资助创作者</h2>
+                <div class="form-group">
+                    <label for="amount">资助金额 (ETH)</label>
+                    <input type="number" id="amount" min="0.001" step="0.001" placeholder="输入ETH金额" value="0.001">
+                </div>
+                <button id="donateButton" disabled>确认资助（真实链上交易）</button>
+                
+                <div class="simulation-controls">
+                    <button id="queryPoolBalance" style="background: #27ae60;">查询链上资金池余额</button>
+                    <button id="batchTransfer" style="background: #9b59b6;">触发批量转账给创作者</button>
+                </div>
+                
+                <div class="transaction-log" id="transactionLog">
+                    <div class="log-entry info">等待交易...</div>
+                </div>
+            </div>
+
+            <div class="status-panel">
+                <h2>资金池状态（链上同步）</h2>
+                <div class="status-item">
+                    <div class="status-label">当前资金池总额（链上）</div>
+                    <div class="status-value" id="poolTotal">0.000 ETH</div>
+                    <div class="progress-bar">
+                        <div class="progress" id="poolProgress" style="width: 0%;"></div>
+                    </div>
+                    <div>目标: 0.01 ETH（测试阈值）</div>
+                </div>
+                
+                <div class="status-item">
+                    <div class="status-label">当前Gas费（估算）</div>
+                    <div class="status-value" id="gasFee">0.00 USD</div>
+                    <div class="gas-status">
+                        <span>数据来源: Sepolia测试网</span>
+                    </div>
+                </div>
+                
+                <div class="status-item">
+                    <div class="status-label">最近资助记录</div>
+                    <div class="status-value" id="lastDonation">暂无</div>
+                </div>
+                
+                <div class="status-item">
+                    <div class="status-label">合约交互状态</div>
+                    <div class="status-value" id="contractStatus">未连接</div>
+                </div>
+                
+                <div class="status-item">
+                    <div class="status-label">测试提示</div>
+                    <div class="status-value" style="font-size: 0.9em; color:#7f8c8d">
+                        1. 先获取Sepolia测试ETH<br>
+                        2. 资助金额建议填0.001 ETH<br>
+                        3. 交易需等待区块确认（约10-30秒）
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>真实智能合约版 - 数据同步自Sepolia测试网</p>
+        </footer>
+    </div>
+
+    <script>
+        // ======================== 智能合约核心配置 ========================
+        // 1. 合约ABI（接口说明书，描述合约的函数和事件）
+        const FUND_POOL_ABI = [
+            // 接收ETH资助（payable表示需要附带ETH）
+            {
+                "inputs": [],
+                "name": "donate",
+                "outputs": [],
+                "stateMutability": "payable",
+                "type": "function"
+            },
+            // 批量转账给创作者
+            {
+                "inputs": [],
+                "name": "batchTransferToCreator",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            // 查询资金池余额（链上数据）
+            {
+                "inputs": [],
+                "name": "getPoolBalance",
+                "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            // 查询创作者地址
+            {
+                "inputs": [],
+                "name": "creatorAddress",
+                "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            // 资助事件（资助成功时触发，前端可监听）
+            {
+                "anonymous": false,
+                "inputs": [
+                    {"indexed": true, "internalType": "address", "name": "donor", "type": "address"},
+                    {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"},
+                    {"indexed": false, "internalType": "uint256", "name": "timestamp", "type": "uint256"}
+                ],
+                "name": "DonationReceived",
+                "type": "event"
+            },
+            // 批量转账事件
+            {
+                "anonymous": false,
+                "inputs": [
+                    {"indexed": true, "internalType": "address", "name": "creator", "type": "address"},
+                    {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
+                ],
+                "name": "BatchTransferCompleted",
+                "type": "event"
+            }
+        ];
+        // 2. 合约地址（Sepolia测试网，已部署）
+        const FUND_POOL_ADDRESS = "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0";
+        // 3. 测试阈值（资金池达到该金额后可触发批量转账）
+        const TEST_THRESHOLD = 0.01; // 0.01 ETH（测试用，降低门槛）
+
+        // ======================== 全局变量 ========================
+        let provider;          // 区块链Provider（连接钱包/节点）
+        let signer;            // 签名者（代表当前用户，用于发起交易）
+        let fundPoolContract;  // 合约实例（前端操作合约的对象）
+        let userAddress;       // 当前用户地址
+        let userBalance;       // 当前用户余额
+
+        // ======================== 页面加载初始化 ========================
+        window.onload = function() {
+            // 绑定按钮事件
+            document.getElementById('connectWallet').addEventListener('click', connectWallet);
+            document.getElementById('donateButton').addEventListener('click', handleRealDonation);
+            document.getElementById('queryPoolBalance').addEventListener('click', queryPoolBalance);
+            document.getElementById('batchTransfer').addEventListener('click', handleBatchTransfer);
+
+            // 检查是否已连接钱包（自动恢复连接）
+            checkWalletConnection();
+
+            // 初始日志
+            addLogEntry('系统已启动，请连接钱包并切换到Sepolia测试网', 'info');
+            // 估算初始Gas费
+            estimateGasFee();
+        };
+
+        // 检查钱包连接状态
+        async function checkWalletConnection() {
+            try {
+                // 检查浏览器是否安装了MetaMask
+                if (typeof window.ethereum === 'undefined') {
+                    addLogEntry('未检测到MetaMask，请安装后重试', 'error');
+                    showConnectionHelp();
+                    return;
+                }
+
+                // 检查MetaMask版本是否支持eth_requestAccounts方法
+                if (!window.ethereum._metamask || !window.ethereum._metamask.isUnlocked) {
+                    addLogEntry('MetaMask版本过旧，请更新到最新版本', 'error');
+                    showConnectionHelp();
+                    return;
+                }
+
+                // 检查钱包是否已解锁
+                const isUnlocked = await window.ethereum._metamask.isUnlocked();
+                if (!isUnlocked) {
+                    addLogEntry('请先解锁MetaMask钱包', 'info');
+                    return;
+                }
+
+                // 检查是否已有授权的账户
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' })
+                    .catch(err => {
+                        addLogEntry('获取账户列表失败: ' + err.message, 'error');
+                        return [];
+                    });
+
+                if (accounts.length > 0) {
+                    addLogEntry('检测到已授权的账户，尝试自动连接', 'info');
+                    initContract(accounts[0]); // 初始化合约
+                } else {
+                    updateContractStatus('未连接钱包');
+                }
+            } catch (err) {
+                addLogEntry('检查钱包连接失败: ' + err.message, 'error');
+                showConnectionHelp();
+            }
+        }
+
+        // ======================== 1. 连接钱包并初始化合约 ========================
+        async function connectWallet() {
+            try {
+                // 隐藏连接帮助
+                hideConnectionHelp();
+                
+                // 1. 检查MetaMask
+                if (typeof window.ethereum === 'undefined') {
+                    alert('未检测到MetaMask，请安装后重试！\n下载地址: https://metamask.io/download.html');
+                    showConnectionHelp();
+                    return;
+                }
+
+                // 2. 检查MetaMask是否已解锁
+                const isUnlocked = await window.ethereum._metamask.isUnlocked()
+                    .catch(err => {
+                        addLogEntry('检查钱包解锁状态失败: ' + err.message, 'error');
+                        return false;
+                    });
+                    
+                if (!isUnlocked) {
+                    alert('请先解锁您的MetaMask钱包');
+                    return;
+                }
+
+                // 3. 请求用户授权（弹出MetaMask授权窗口）
+                addLogEntry('请求钱包授权...', 'info');
+                const accounts = await window.ethereum.request({ 
+                    method: 'eth_requestAccounts',
+                    params: []
+                }).catch(err => {
+                    // 专门处理用户拒绝授权的情况
+                    if (err.code === 4001) {
+                        addLogEntry('用户已拒绝钱包授权', 'error');
+                        alert('请允许网站访问您的钱包以继续');
+                    } else {
+                        addLogEntry('获取账户授权失败: ' + err.message, 'error');
+                    }
+                    showConnectionHelp();
+                    return [];
+                });
+
+                if (accounts.length === 0) {
+                    return;
+                }
+                userAddress = accounts[0];
+
+                // 4. 初始化Provider和Signer
+                provider = new ethers.providers.Web3Provider(window.ethereum, "any");
+                signer = provider.getSigner();
+
+                // 5. 初始化合约实例（关键：绑定Signer，才能发起交易）
+                fundPoolContract = new ethers.Contract(
+                    FUND_POOL_ADDRESS,
+                    FUND_POOL_ABI,
+                    signer // 必须传入Signer，否则只能调用"view"函数（只读）
+                );
+
+                // 6. 验证网络（必须是Sepolia测试网）
+                const network = await provider.getNetwork()
+                    .catch(err => {
+                        addLogEntry('获取网络信息失败: ' + err.message, 'error');
+                        throw new Error('无法获取网络信息，请检查网络连接');
+                    });
+
+                if (network.chainId !== 11155111) { // 11155111是Sepolia的链ID
+                    const networkName = getNetworkName(network.chainId);
+                    alert(`请切换到Sepolia测试网！当前网络: ${networkName}`);
+                    updateNetworkInfo('错误', networkName);
+                    showConnectionHelp();
+                    return;
+                }
+
+                // 7. 更新UI
+                await updateUserInfo(); // 更新用户地址和余额
+                updateNetworkInfo('正常', 'Sepolia测试网');
+                updateContractStatus('已连接，可交互');
+                document.getElementById('donateButton').disabled = false; // 启用资助按钮
+                document.getElementById('connectWallet').textContent = '已连接';
+                document.getElementById('connectWallet').classList.add('connected');
+
+                // 8. 监听钱包事件（账户切换、网络切换）
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', handleChainChanged);
+                window.ethereum.on('disconnect', handleDisconnect);
+
+                // 9. 监听合约事件（实时同步链上数据）
+                listenToContractEvents();
+
+                // 10. 查询初始资金池余额
+                await queryPoolBalance();
+
+                // 日志
+                addLogEntry(`钱包已连接: ${userAddress.substring(0, 6)}...${userAddress.substring(38)}`, 'success');
+                addLogEntry('合约初始化完成，可发起真实资助', 'info');
+
+            } catch (error) {
+                console.error('连接钱包失败:', error);
+                addLogEntry('连接钱包失败: ' + error.message, 'error');
+                
+                // 显示针对性错误提示
+                if (error.message.includes('could not detect network')) {
+                    addLogEntry('无法连接到区块链网络，请检查网络连接', 'error');
+                } else if (error.message.includes('insufficient permissions')) {
+                    addLogEntry('没有足够的权限，请重新授权', 'error');
+                }
+                
+                showConnectionHelp();
+                // 重置按钮状态
+                document.getElementById('connectWallet').textContent = '连接MetaMask钱包';
+                document.getElementById('connectWallet').classList.remove('connected');
+            }
+        }
+
+        // 显示连接帮助
+        function showConnectionHelp() {
+            document.getElementById('connectionHelp').classList.add('visible');
+        }
+
+        // 隐藏连接帮助
+        function hideConnectionHelp() {
+            document.getElementById('connectionHelp').classList.remove('visible');
+        }
+
+        // 处理钱包断开连接
+        function handleDisconnect(error) {
+            addLogEntry('钱包已断开连接: ' + (error ? error.message : '未知原因'), 'error');
+            // 重置状态
+            userAddress = null;
+            signer = null;
+            fundPoolContract = null;
+            
+            // 更新UI
+            document.getElementById('walletAddress').textContent = '未连接钱包';
+            document.getElementById('walletBalance').textContent = '余额: 0 ETH';
+            document.getElementById('connectWallet').textContent = '连接MetaMask钱包';
+            document.getElementById('connectWallet').classList.remove('connected');
+            document.getElementById('donateButton').disabled = true;
+            updateContractStatus('已断开连接');
+            showConnectionHelp();
+        }
+
+        // ======================== 2. 处理真实资助（链上交易） ========================
+        async function handleRealDonation() {
+            // 原有代码保持不变
+            try {
+                // 1. 验证前置条件
+                if (!fundPoolContract || !signer) {
+                    alert('请先连接钱包并初始化合约！');
+                    return;
+                }
+
+                // 2. 获取并验证资助金额
+                const amountInput = document.getElementById('amount');
+                const amountEth = parseFloat(amountInput.value);
+                if (isNaN(amountEth) || amountEth <= 0 || amountEth > 1) {
+                    alert('请输入有效的金额（0 < 金额 ≤ 1 ETH，建议0.001 ETH）');
+                    return;
+                }
+
+                // 3. 检查用户余额（包含Gas费）
+                userBalance = await provider.getBalance(userAddress);
+                const userBalanceEth = parseFloat(ethers.utils.formatEther(userBalance));
+                // 估算Gas费（额外预留0.0005 ETH用于Gas）
+                const gasReserve = 0.0005;
+                if (amountEth + gasReserve > userBalanceEth) {
+                    alert('余额不足！需预留部分ETH支付Gas费（建议余额 > ' + (amountEth + gasReserve) + ' ETH）');
+                    return;
+                }
+
+                // 4. 转换金额格式（ETH → Wei，区块链最小单位）
+                const amountWei = ethers.utils.parseEther(amountEth.toString());
+
+                // 5. 发起交易（调用合约donate函数，附带ETH）
+                addLogEntry(`正在发起资助: ${amountEth} ETH，等待MetaMask确认...`, 'info');
+                const donateButton = document.getElementById('donateButton');
+                donateButton.disabled = true;
+                donateButton.textContent = '交易确认中...';
+
+                // 关键：调用合约函数并发送交易
+                const txResponse = await fundPoolContract.donate({
+                    value: amountWei // 附带的ETH金额（必须用Wei格式）
+                });
+
+                // 6. 等待交易上链（区块确认，约10-30秒）
+                addLogEntry(`交易已提交，哈希: ${txResponse.hash}`, 'info');
+                addLogEntry(`等待区块确认（约10-30秒）...`, 'info');
+                // 显示交易链接（可点击查看详情）
+                const txLink = `<a href="https://sepolia.etherscan.io/tx/${txResponse.hash}" target="_blank" class="tx-link">查看交易详情</a>`;
+                addLogEntry(`交易链接: ${txLink}`, 'info');
+
+                // 7. 等待交易确认（获取交易收据）
+                const txReceipt = await txResponse.wait();
+                if (txReceipt.status === 1) { // 1表示交易成功
+                    addLogEntry(`资助成功！已上链确认`, 'success');
+                    // 更新用户余额和资金池余额
+                    await updateUserInfo();
+                    await queryPoolBalance();
+                    // 更新最近资助记录
+                    updateLastDonation(userAddress, amountEth);
+                } else {
+                    addLogEntry(`交易失败: 未通过区块确认`, 'error');
+                }
+
+            } catch (error) {
+                console.error('资助失败:', error);
+                // 分类处理错误
+                if (error.code === 4001) {
+                    addLogEntry('用户已取消交易', 'error');
+                } else if (error.message.includes('insufficient funds')) {
+                    addLogEntry('余额不足（需包含Gas费）', 'error');
+                } else {
+                    addLogEntry('资助失败: ' + error.message, 'error');
+                }
+            } finally {
+                // 恢复按钮状态
+                const donateButton = document.getElementById('donateButton');
+                donateButton.disabled = false;
+                donateButton.textContent = '确认资助（真实链上交易）';
+            }
+        }
+
+        // ======================== 3. 查询资金池余额（链上数据） ========================
+        async function queryPoolBalance() {
+            // 原有代码保持不变
+            try {
+                if (!fundPoolContract) {
+                    alert('请先连接钱包并初始化合约！');
+                    return;
+                }
+
+                addLogEntry('正在查询链上资金池余额...', 'info');
+                // 调用合约"view"函数（只读，无需交易费）
+                const balanceWei = await fundPoolContract.getPoolBalance();
+                const balanceEth = parseFloat(ethers.utils.formatEther(balanceWei));
+
+                // 更新UI
+                document.getElementById('poolTotal').textContent = balanceEth.toFixed(6) + ' ETH';
+                // 更新进度条
+                const progressPercent = Math.min(100, (balanceEth / TEST_THRESHOLD) * 100);
+                document.getElementById('poolProgress').style.width = progressPercent + '%';
+
+                addLogEntry(`资金池余额查询成功: ${balanceEth.toFixed(6)} ETH`, 'success');
+                return balanceEth;
+
+            } catch (error) {
+                addLogEntry('查询资金池余额失败: ' + error.message, 'error');
+                return 0;
+            }
+        }
+
+        // ======================== 4. 触发批量转账（真实链上交易） ========================
+        async function handleBatchTransfer() {
+            // 原有代码保持不变
+            try {
+                if (!fundPoolContract) {
+                    alert('请先连接钱包并初始化合约！');
+                    return;
+                }
+
+                // 1. 先查询资金池余额，判断是否达到阈值
+                const balanceEth = await queryPoolBalance();
+                if (balanceEth < TEST_THRESHOLD) {
+                    alert(`资金池未达到阈值（当前: ${balanceEth.toFixed(6)} ETH，阈值: ${TEST_THRESHOLD} ETH）`);
+                    addLogEntry(`批量转账条件不足: 需达到 ${TEST_THRESHOLD} ETH`, 'error');
+                    return;
+                }
+
+                // 2. 发起批量转账交易
+                addLogEntry('正在发起批量转账给创作者...', 'info');
+                const batchBtn = document.getElementById('batchTransfer');
+                batchBtn.disabled = true;
+                batchBtn.textContent = '转账中...';
+
+                // 调用合约批量转账函数
+                const txResponse = await fundPoolContract.batchTransferToCreator();
+                addLogEntry(`批量转账交易已提交，哈希: ${txResponse.hash}`, 'info');
+                const txLink = `<a href="https://sepolia.etherscan.io/tx/${txResponse.hash}" target="_blank" class="tx-link">查看交易详情</a>`;
+                addLogEntry(`交易链接: ${txLink}`, 'info');
+
+                // 等待交易确认
+                const txReceipt = await txResponse.wait();
+                if (txReceipt.status === 1) {
+                    addLogEntry(`批量转账成功！已转 ${balanceEth.toFixed(6)} ETH 给创作者`, 'success');
+                    // 更新资金池余额（转账后余额归零）
+                    await queryPoolBalance();
+                    updateLastDonation('资金池', balanceEth, 'transfer');
+                } else {
+                    addLogEntry('批量转账失败: 未通过区块确认', 'error');
+                }
+
+            } catch (error) {
+                console.error('批量转账失败:', error);
+                if (error.code === 4001) {
+                    addLogEntry('用户已取消批量转账', 'error');
+                } else {
+                    addLogEntry('批量转账失败: ' + error.message, 'error');
+                }
+            } finally {
+                // 恢复按钮状态
+                const batchBtn = document.getElementById('batchTransfer');
+                batchBtn.disabled = false;
+                batchBtn.textContent = '触发批量转账给创作者';
+            }
+        }
+
+        // ======================== 5. 监听合约事件（实时同步链上数据） ========================
+        function listenToContractEvents() {
+            // 原有代码保持不变
+            if (!fundPoolContract) {
+                addLogEntry('合约未初始化，无法监听事件', 'error');
+                return;
+            }
+
+            addLogEntry('开始监听合约事件（实时同步链上数据）', 'info');
+
+            // 1. 监听"资助成功"事件（DonationReceived）
+            fundPoolContract.on('DonationReceived', (donor, amount, timestamp) => {
+                const amountEth = parseFloat(ethers.utils.formatEther(amount));
+                const timeStr = new Date(timestamp * 1000).toLocaleTimeString();
+                // 更新最近资助记录
+                updateLastDonation(donor, amountEth);
+                // 添加日志
+                addLogEntry(`[事件监听] 新资助: ${donor.substring(0,6)}... 捐赠 ${amountEth.toFixed(6)} ETH（${timeStr}）`, 'success');
+                // 同步更新资金池余额
+                queryPoolBalance();
+            });
+
+            // 2. 监听"批量转账成功"事件（BatchTransferCompleted）
+            fundPoolContract.on('BatchTransferCompleted', (creator, amount) => {
+                const amountEth = parseFloat(ethers.utils.formatEther(amount));
+                // 添加日志
+                addLogEntry(`[事件监听] 批量转账成功: 转 ${amountEth.toFixed(6)} ETH 给创作者（${creator.substring(0,6)}...）`, 'success');
+                // 同步更新资金池余额
+                queryPoolBalance();
+            });
+
+            // 3. 监听事件错误
+            fundPoolContract.on('error', (err) => {
+                addLogEntry('合约事件监听错误: ' + err.message, 'error');
+            });
+        }
+
+        // ======================== 6. 辅助函数 ========================
+        // 更新用户信息（地址和余额）
+        async function updateUserInfo() {
+            // 原有代码保持不变
+            try {
+                if (!signer || !userAddress) return;
+
+                // 查询用户余额
+                userBalance = await provider.getBalance(userAddress);
+                const balanceEth = parseFloat(ethers.utils.formatEther(userBalance));
+
+                // 更新UI
+                document.getElementById('walletAddress').textContent = 
+                    `${userAddress.substring(0, 6)}...${userAddress.substring(38)}`;
+                document.getElementById('walletBalance').textContent = 
+                    `余额: ${balanceEth.toFixed(6)} ETH`;
+
+                return balanceEth;
+
+            } catch (error) {
+                addLogEntry('更新用户信息失败: ' + error.message, 'error');
+                return 0;
+            }
+        }
+
+        // 更新网络信息
+        function updateNetworkInfo(status, name) {
+            // 原有代码保持不变
+            const networkEl = document.getElementById('networkInfo');
+            if (status === '正常') {
+                networkEl.textContent = `网络: ${name}`;
+                networkEl.style.color = '#2ecc71';
+            } else {
+                networkEl.textContent = `网络: ${name}（错误）`;
+                networkEl.style.color = '#e74c3c';
+            }
+        }
+
+        // 更新合约状态
+        function updateContractStatus(status) {
+            document.getElementById('contractStatus').textContent = status;
+        }
+
+        // 更新最近资助记录
+        function updateLastDonation(address, amount, type = 'donate') {
+            // 原有代码保持不变
+            const lastDonationEl = document.getElementById('lastDonation');
+            const addrShort = address.substring(0, 6) + '...' + address.substring(38);
+            if (type === 'donate') {
+                lastDonationEl.textContent = `${addrShort} 捐赠 ${amount.toFixed(6)} ETH`;
+            } else {
+                lastDonationEl.textContent = `资金池转账 ${amount.toFixed(6)} ETH 给创作者`;
+            }
+        }
+
+        // 估算Gas费（简化版，基于当前网络）
+        async function estimateGasFee() {
+            // 原有代码保持不变
+            try {
+                if (!provider) return;
+
+                // 估算简单交易的Gas费（以ETH转账为例）
+                const gasPrice = await provider.getGasPrice();
+                const gasPriceGwei = ethers.utils.formatUnits(gasPrice, 'gwei');
+                // 简化计算：假设Gas费150 Gwei ≈ 0.00015 ETH ≈ 0.3 USD（测试网估算）
+                const usdPrice = (gasPriceGwei * 0.002).toFixed(2); // 简化换算（实际需对接价格接口）
+                document.getElementById('gasFee').textContent = `${usdPrice} USD (≈ ${gasPriceGwei} Gwei)`;
+
+            } catch (error) {
+                document.getElementById('gasFee').textContent = '估算失败';
+            }
+        }
+
+        // 获取网络名称（根据链ID）
+        function getNetworkName(chainId) {
+            // 原有代码保持不变
+            const networks = {
+                1: '以太坊主网',
+                5: 'Goerli测试网',
+                11155111: 'Sepolia测试网',
+                137: 'Polygon主网',
+                80001: 'Polygon Mumbai测试网'
+            };
+            return networks[chainId] || `未知网络 (链ID: ${chainId})`;
+        }
+
+        // 添加交易日志
+        function addLogEntry(message, type) {
+            // 原有代码保持不变
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            // 支持HTML格式（如交易链接）
+            logEntry.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            
+            const logContainer = document.getElementById('transactionLog');
+            logContainer.insertBefore(logEntry, logContainer.firstChild);
+            
+            // 限制日志数量（最多15条）
+            if (logContainer.children.length > 15) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // ======================== 7. 钱包事件处理 ========================
+        // 处理账户切换
+        function handleAccountsChanged(accounts) {
+            // 原有代码保持不变
+            if (accounts.length === 0) {
+                // 用户断开连接
+                userAddress = null;
+                signer = null;
+                fundPoolContract = null;
+                addLogEntry('钱包已断开连接', 'info');
+                // 重置UI
+                document.getElementById('walletAddress').textContent = '未连接钱包';
+                document.getElementById('walletBalance').textContent = '余额: 0 ETH';
+                document.getElementById('connectWallet').textContent = '连接MetaMask钱包';
+                document.getElementById('connectWallet').classList.remove('connected');
+                document.getElementById('donateButton').disabled = true;
+                updateContractStatus('已断开连接');
+                showConnectionHelp();
+            } else if (accounts[0] !== userAddress) {
+                // 用户切换账户
+                userAddress = accounts[0];
+                addLogEntry(`已切换账户: ${userAddress.substring(0,6)}...`, 'info');
+                // 重新初始化合约（新账户）
+                initContract(userAddress);
+            }
+        }
+
+        // 处理网络切换
+        function handleChainChanged(chainId) {
+            // 原有代码保持不变
+            const chainIdNum = parseInt(chainId);
+            const networkName = getNetworkName(chainIdNum);
+            addLogEntry(`网络已切换: ${networkName}（链ID: ${chainIdNum}）`, 'info');
+            
+            // 检查是否为Sepolia
+            if (chainIdNum !== 11155111) {
+                alert('请切换回Sepolia测试网，否则无法正常交互！');
+                updateNetworkInfo('错误', networkName);
+                document.getElementById('donateButton').disabled = true;
+                updateContractStatus('网络错误');
+                showConnectionHelp();
+            } else {
+                updateNetworkInfo('正常', networkName);
+                document.getElementById('donateButton').disabled = false;
+                updateContractStatus('网络正常，可交互');
+                // 重新估算Gas费
+                estimateGasFee();
+                hideConnectionHelp();
+            }
+        }
+
+        // 初始化合约（复用函数）
+        async function initContract(address) {
+            try {
+                userAddress = address;
+                provider = new ethers.providers.Web3Provider(window.ethereum, "any");
+                signer = provider.getSigner();
+                // 初始化合约
+                fundPoolContract = new ethers.Contract(FUND_POOL_ADDRESS, FUND_POOL_ABI, signer);
+                // 更新用户信息和合约状态
+                await updateUserInfo();
+                updateContractStatus('已连接，可交互');
+                // 监听合约事件
+                listenToContractEvents();
+                // 查询资金池余额
+                await queryPoolBalance();
+                hideConnectionHelp();
+            } catch (err) {
+                addLogEntry('合约初始化失败: ' + err.message, 'error');
+                updateContractStatus('初始化失败');
+                showConnectionHelp();
+            }
+        }
+    </script>
+</body>
+</html>
